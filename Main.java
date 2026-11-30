@@ -36,7 +36,7 @@ public class Main {
         int ImprimeXMLCancelamentoSAT(String dados, String assQRCode, int param);
     }
 
-private static final String USUARIO = "admin";
+    private static final String USUARIO = "admin";
     private static final String SENHA = "1234";
     // Chave de teste fornecida junto com os arquivos da atividade.
     private static final String ASS_QRCODE = "Q5DLkpdRijIRGY6YSSNsTWK1TztHL1vD0V1Jc4spo/CEUqICEb9SFy82ym8EhBRZjbh3btsZhF+sjHqEMR159i4agru9x6KsepK/q0E2e5xlU5cv3m1woYfgHyOkWDNcSdMsS6bBh2Bpq6s89yJ9Q6qh/J8YHi306ce9Tqb/drKvN2XdE5noRSS32TAWuaQEVd7u+TrvXlOQsE3fHR1D5f1saUwQLPSdIv01NF6Ny7jZwjCwv1uNDgGZONJdlTJ6p0ccqnZvuE70aHOI09elpjEO6Cd+orI7XHHrFCwhFhAcbalc+ZfO5b/+vkyAHS6CYVFCDtYR9Hi5qgdk31v23w==";
@@ -101,7 +101,7 @@ private static final String USUARIO = "admin";
         }
     }
 
- public static boolean fazerLogin() {
+public static boolean fazerLogin() {
         for (int tentativa = 1; tentativa <= 3; tentativa++) {
             String usuario = capturarEntrada("Usuário: ");
             String senha = capturarEntrada("Senha: ");
@@ -189,31 +189,19 @@ private static final String USUARIO = "admin";
 public static void imprimirTexto() {
         if (!exigirConexao()) return;
         String texto = capturarEntrada("Texto a imprimir: ");
-        if (texto.isEmpty()) {
-            System.out.println("Digite algum texto antes de imprimir.");
-            return;
-        }
-
         int copias = lerInteiro("Quantas cópias? ");
         if (copias < 1) {
             System.out.println("Informe pelo menos uma cópia.");
             return;
         }
-
-        int copiasEnviadas = 0;
         for (int i = 1; i <= copias; i++) {
             int retorno = ImpressoraDLL.INSTANCE.ImpressaoTexto(texto, 1, 4, 0);
             if (retorno >= 0) {
-                copiasEnviadas++;
+                ImpressoraDLL.INSTANCE.Corte(5);
                 System.out.println("Cópia " + i + " enviada à impressora.");
             } else {
                 System.out.println("Erro ao imprimir a cópia " + i + ". Código: " + retorno);
             }
-        }
-
-        System.out.println("Total de cópias enviadas: " + copiasEnviadas + " de " + copias + ".");
-        if (copiasEnviadas > 0) {
-            cortarPapel();
         }
     }
 
@@ -236,20 +224,39 @@ public static void imprimirTexto() {
 
     public static void imprimirXMLSAT() {
         if (!exigirConexao()) return;
-        String nome = capturarEntrada("Arquivo XML SAT (ex.: XMLSAT.xml): ");
-        String xml = lerArquivo(nome);
-        if (xml == null) return;
-        int retorno = ImpressoraDLL.INSTANCE.ImprimeXMLSAT(xml, 0);
-        mostrarResultado("Impressão do XML SAT", retorno);
+        String nome = "path=XMLSAT.xml";
+        if (nome.isEmpty()) {
+            System.out.println("O XML não foi informado corretamente. Voltando ao menu.");
+            return;
+        }
+
+        int retorno = ImpressoraDLL.INSTANCE.ImprimeXMLSAT(nome, 0);
+        if (retorno == 0) {
+            mostrarResultado("Impressão do XML SAT", retorno);
+            ImpressoraDLL.INSTANCE.Corte(5);
+        } else {
+            System.out.println("O XML não foi informado corretamente. Código de erro: " + retorno + ". Voltando ao menu.");
+            return;
+        }
     }
 
     public static void imprimirXMLCancelamentoSAT() {
         if (!exigirConexao()) return;
-        String nome = capturarEntrada("Arquivo XML de cancelamento (ex.: CANC_SAT.xml): ");
-        String xml = lerArquivo(nome);
-        if (xml == null) return;
-        int retorno = ImpressoraDLL.INSTANCE.ImprimeXMLCancelamentoSAT(xml, ASS_QRCODE, 0);
-        mostrarResultado("Impressão do XML de cancelamento", retorno);
+        String nome = "path=CANC_SAT.xml";
+
+        if (nome.isEmpty()) {
+            System.out.println("O XML não foi informado corretamente. Voltando ao menu.");
+            return;
+        }
+
+        int retorno = ImpressoraDLL.INSTANCE.ImprimeXMLCancelamentoSAT(nome, ASS_QRCODE, 0);
+        if (retorno == 0) {
+            mostrarResultado("Impressão do XML de cancelamento", retorno);
+            ImpressoraDLL.INSTANCE.Corte(5);
+        } else {
+            System.out.println("O XML não foi informado corretamente. Código de erro: " + retorno + ". Voltando ao menu.");
+            return;
+        }
     }
 
     public static void abrirGaveta() {
@@ -258,13 +265,13 @@ public static void imprimirTexto() {
         mostrarResultado("Abertura da gaveta", retorno);
     }
 
-public static void sinalSonoro() {
+    public static void sinalSonoro() {
         if (!exigirConexao()) return;
         int quantidade;
         do {
             quantidade = lerInteiro("Quantos bips (1 a 63)? ");
-            if (quantidade < 1 || quantidade > 63) System.out.println("Escolha um valor de 1 a 63.");
-        } while (quantidade < 1 || quantidade > 63);
+            if (quantidade < 1 || quantidade > 5) System.out.println("Escolha um valor de 1 a 5.");
+        } while (quantidade < 1 || quantidade > 5);
         int retorno = ImpressoraDLL.INSTANCE.SinalSonoro(quantidade, 50, 5);
         mostrarResultado("Sinal sonoro", retorno);
     }
@@ -280,13 +287,6 @@ public static void sinalSonoro() {
         mostrarResultado("Avanço do papel", retorno);
     }
 
-    // Consulta o status atual da impressora.
-    public static void consultarStatus() {
-        if (!exigirConexao()) return;
-        int retorno = ImpressoraDLL.INSTANCE.StatusImpressora(0);
-        System.out.println("Código retornado pelo status: " + retorno);
-    }
-
     public static void exibirMenu() {
         System.out.println("\n===== MENU DA IMPRESSORA ELGIN =====");
         System.out.println("1  - Configurar conexão");
@@ -300,7 +300,6 @@ public static void sinalSonoro() {
         System.out.println("9  - Abrir gaveta");
         System.out.println("10 - Emitir sinal sonoro");
         System.out.println("11 - Avançar papel");
-        System.out.println("12 - Consultar status");
         System.out.println("0  - Sair");
     }
 
@@ -334,8 +333,6 @@ public static void sinalSonoro() {
                     sinalSonoro();
                 } else if (opcao == 11) {
                     avancarPapel();
-                } else if (opcao == 12) {
-                    consultarStatus();
                 } else if (opcao == 0) {
                     fecharConexao();
                 } else {
